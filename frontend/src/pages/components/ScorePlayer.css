@@ -1,0 +1,133 @@
+.score-player {
+  --accent: #6c63ff;
+  --onset: #e0457b;
+  position: relative;
+}
+
+.score-player__msg {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+.score-player__msg--error {
+  color: #dc2626;
+}
+
+.score-player__paper {
+  position: relative;
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px 0;
+  overflow: hidden;
+}
+
+.score-player__svg {
+  width: 100%;
+  min-height: 200px;
+  color: #111;
+}
+.score-player__svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.score-player__svg g.note {
+  cursor: pointer;
+}
+
+.score-player__svg g.note.is-playing,
+.score-player__svg g.note.is-playing * {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.score-player__svg g.note.is-onset,
+.score-player__svg g.note.is-onset * {
+  fill: var(--onset);
+  stroke: var(--onset);
+}
+
+.score-player__cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 90ms linear, height 90ms linear, opacity 150ms;
+  z-index: 1;
+}
+
+.transport {
+  position: sticky;
+  bottom: 16px;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  color: #f1f5f9;
+  z-index: 5;
+}
+.transport__play {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  flex: none;
+}
+.transport__time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: #cbd5e1;
+  min-width: 36px;
+}
+.transport__seek {
+  flex: 1 1 160px;
+  accent-color: var(--accent);
+}
+.transport__select {
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.transport__follow {
+  font-size: 13px;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.segmented button {
+  background: transparent;
+  color: #cbd5e1;
+  border: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.segmented button.on {
+  background: var(--accent);
+  color: #fff;
+}

@@ -1,5 +1,7 @@
+name: noteify
+
 services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "0.0.0.0:6379:6379"

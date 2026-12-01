@@ -1,5 +1,5 @@
 {
-  "name": "frontend",
+  "name": "noteify",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,11 +12,10 @@
   "dependencies": {
     "@tonejs/midi": "^2.0.28",
     "axios": "^1.18.1",
-    "opensheetmusicdisplay": "^2.0.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.0",
-    "tone": "^15.1.22"
+    "tone": "^15.1.22",
+    "verovio": "^6.4.1"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",
