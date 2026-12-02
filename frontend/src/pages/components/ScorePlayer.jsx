@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorMessage, fetchAudio, fetchMidi, fetchScore, fetchTiming } from "../../lib/api";
+import { errorMessage, fetchArrayBuffer, fetchBlob, fetchJson, fetchText } from "../../lib/files";
 import { AudioPlayer, SynthPlayer } from "../../lib/players";
 import { createTimeMapper, eventIndexAt, indexTimemap } from "../../lib/timing";
 import { defaultName } from "../../lib/notes";
@@ -41,7 +41,8 @@ function formatTime(s) {
   return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 }
 
-export default function ScorePlayer({ jobId, hasAudio }) {
+export default function ScorePlayer({ source }) {
+  const hasAudio = Boolean(source.audio);
   const wrapRef = useRef(null);
   const scoreRef = useRef(null);
   const cursorRef = useRef(null);
@@ -106,7 +107,7 @@ export default function ScorePlayer({ jobId, hasAudio }) {
     const players = playersRef.current;
     (async () => {
       try {
-        const [tk, xml, timing] = await Promise.all([createToolkit(), fetchScore(jobId), fetchTiming(jobId)]);
+        const [tk, xml, timing] = await Promise.all([createToolkit(), fetchText(source.score), fetchJson(source.timing)]);
         if (cancelled) return;
         tkRef.current = tk;
         if (!tk.loadData(xml)) throw new Error("Verovio could not read the score");
@@ -136,10 +137,11 @@ export default function ScorePlayer({ jobId, hasAudio }) {
       playersRef.current = { audio: null, synth: null };
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobId, hasAudio, renderScore]);
+  }, [source, hasAudio, renderScore]);
 
   async function createPlayer(kind) {
-    const p = kind === "audio" ? new AudioPlayer(await fetchAudio(jobId)) : new SynthPlayer(await fetchMidi(jobId));
+    const p =
+      kind === "audio" ? new AudioPlayer(await fetchBlob(source.audio)) : new SynthPlayer(await fetchArrayBuffer(source.midi));
     await p.ready();
     p.onEnded = () => setPlaying(false);
     return p;

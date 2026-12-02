@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.jobs import router as jobs_router
+from app.api.library import router as library_router
 from app.core.config import settings
 
 app = FastAPI(title="Noteify")
@@ -13,6 +14,7 @@ app.add_middleware(
 )
 
 app.include_router(jobs_router)
+app.include_router(library_router)
 
 @app.get("/health")
 def health():

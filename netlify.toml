@@ -1,0 +1,8 @@
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_PUBLIC_SITE = "true"
+  NODE_VERSION = "22"

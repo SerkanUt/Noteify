@@ -44,6 +44,28 @@ cd backend && .venv/bin/celery -A app.core.celery_app worker -Q cpu --loglevel=i
 cd frontend && npm run dev                                                        # http://localhost:5173
 ```
 
+## Publishing to noteify.osutoglu.com
+
+The public site is a static build of the frontend: visitors can browse published songs, view and play
+them (original recording or piano), and download the MusicXML and MIDI. The models only ever run on
+your machine.
+
+1. Transcribe a file locally, then click **Publish to library…** on the result and give it a title.
+   This copies the score, MIDI, timing and recording into `frontend/public/library/`.
+2. Push it:
+   ```bash
+   git add frontend/public/library
+   git commit -m "Publish <song>"
+   git push
+   ```
+   Netlify rebuilds the site in about a minute. Everything in the library is public once pushed.
+
+Rename or unpublish songs from the **Published library** list on the local home page, then push again.
+
+One-time setup: on Netlify, **Add new site → Import from GitHub** and pick this repo (`netlify.toml`
+has the build settings). Under **Domain management**, add `noteify.osutoglu.com`, then add the CNAME
+record Netlify shows you at your DNS provider.
+
 ## Using a GPU machine
 
 A second computer can run the worker while the API stays on your main machine. Both machines need the same S3 bucket. On the second machine:

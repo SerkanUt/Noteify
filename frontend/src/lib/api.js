@@ -1,4 +1,5 @@
 import axios from "axios";
+import { errorMessage } from "./files";
 
 const api = axios.create({ baseURL: "/api" });
 
@@ -25,29 +26,31 @@ export async function pollJob(jobId) {
 export const fileUrl = (jobId, name, download = false) =>
   `/api/jobs/${jobId}/files/${name}${download ? "?download=true" : ""}`;
 
-export async function fetchScore(jobId) {
-  const { data } = await api.get(`/jobs/${jobId}/files/score.musicxml`, { responseType: "text" });
+export function jobSource(jobId, hasAudio) {
+  return {
+    id: `job:${jobId}`,
+    score: fileUrl(jobId, "score.musicxml"),
+    timing: fileUrl(jobId, "timing.json"),
+    midi: fileUrl(jobId, "performance.mid"),
+    audio: hasAudio ? `/api/jobs/${jobId}/audio` : null,
+  };
+}
+
+export async function publishJob(jobId, title) {
+  const { data } = await api.post("/library", { job_id: jobId, title });
   return data;
 }
 
-export async function fetchTiming(jobId) {
-  const { data } = await api.get(`/jobs/${jobId}/files/timing.json`);
+export async function renameSong(slug, title) {
+  const { data } = await api.patch(`/library/${slug}`, { title });
   return data;
 }
 
-export async function fetchMidi(jobId) {
-  const { data } = await api.get(`/jobs/${jobId}/files/performance.mid`, { responseType: "arraybuffer" });
-  return data;
+export async function unpublishSong(slug) {
+  await api.delete(`/library/${slug}`);
 }
 
-export async function fetchAudio(jobId) {
-  const { data } = await api.get(`/jobs/${jobId}/audio`, { responseType: "blob" });
-  return data;
-}
-
-export function errorMessage(err) {
-  return err?.response?.data?.detail ?? err?.message ?? "Something went wrong";
-}
+export { errorMessage };
 
 export function startPolling(jobId, { onUpdate, onDone, onError, interval = 1500 }) {
   let stopped = false;

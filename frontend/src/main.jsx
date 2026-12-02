@@ -1,10 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const loadApp = import.meta.env.VITE_PUBLIC_SITE === 'true' ? () => import('./PublicApp.jsx') : () => import('./App.jsx')
+
+loadApp().then(({ default: App }) => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_mb: int = 100
 
+    library_dir: str = os.path.join(os.path.dirname(BACKEND_DIR), "frontend", "public", "library")
+
     @property
     def storage_backend(self) -> str:
         return self.storage or ("s3" if self.s3_bucket else "local")
