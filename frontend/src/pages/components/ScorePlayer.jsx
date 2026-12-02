@@ -2,10 +2,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage, fetchAudio, fetchMidi, fetchScore, fetchTiming } from "../../lib/api";
 import { AudioPlayer, SynthPlayer } from "../../lib/players";
 import { createTimeMapper, eventIndexAt, indexTimemap } from "../../lib/timing";
+import { defaultName } from "../../lib/notes";
+import PianoKeyboard from "./PianoKeyboard";
 import "./ScorePlayer.css";
 
 const SCALE = 40;
 const SPEEDS = [0.5, 0.75, 1, 1.25];
+const DOCK_MARGIN = 200;
+const NO_PITCHES = new Set();
+const NO_SELECTION = new Map();
+const STEPS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const ACCIDENTALS = { "-2": "𝄫", "-1": "♭", 0: "", 1: "♯", 2: "𝄪" };
+
+function asObject(value) {
+  if (typeof value !== "string") return value ?? null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
 
 let verovioModule = null;
 async function createToolkit() {
@@ -38,6 +54,8 @@ export default function ScorePlayer({ jobId, hasAudio }) {
   const litRef = useRef([]);
   const lastEventRef = useRef(-2);
   const followRef = useRef(true);
+  const pitchRef = useRef(new Map());
+  const selectedIdsRef = useRef([]);
 
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState(null);
@@ -48,6 +66,8 @@ export default function ScorePlayer({ jobId, hasAudio }) {
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
   const [follow, setFollow] = useState(true);
+  const [activePitches, setActivePitches] = useState(NO_PITCHES);
+  const [selected, setSelected] = useState(NO_SELECTION);
   followRef.current = follow;
 
   const player = () => playersRef.current[mode];
@@ -76,6 +96,7 @@ export default function ScorePlayer({ jobId, hasAudio }) {
     const map = new Map();
     host.querySelectorAll("g.note").forEach((el) => map.set(el.id, el));
     noteElsRef.current = map;
+    for (const id of selectedIdsRef.current) map.get(id)?.classList.add("is-selected");
     litRef.current = [];
     lastEventRef.current = -2;
   }, []);
@@ -142,6 +163,31 @@ export default function ScorePlayer({ jobId, hasAudio }) {
     };
   }, [renderScore]);
 
+  const pitchOf = useCallback((id) => {
+    const cache = pitchRef.current;
+    if (cache.has(id)) return cache.get(id);
+    const tk = tkRef.current;
+    let info = null;
+    if (tk) {
+      const midi = asObject(tk.getMIDIValuesForElement(id))?.pitch;
+      const attr = asObject(tk.getElementAttr(id)) ?? {};
+      const step = STEPS[attr.pname];
+      const oct = Number(attr.oct);
+      const written = step != null && Number.isFinite(oct) ? 12 * (oct + 1) + step : null;
+      const pitch = Number.isFinite(midi) && midi > 0 ? midi : written;
+      if (pitch != null) {
+        const alter = written != null ? pitch - written : null;
+        const name =
+          alter != null && alter in ACCIDENTALS
+            ? `${attr.pname.toUpperCase()}${ACCIDENTALS[alter]}${oct}`
+            : defaultName(pitch);
+        info = { pitch, name };
+      }
+    }
+    cache.set(id, info);
+    return info;
+  }, []);
+
   const updateCursor = useCallback((t) => {
     const idx = indexRef.current;
     const mapper = mapperRef.current;
@@ -155,9 +201,16 @@ export default function ScorePlayer({ jobId, hasAudio }) {
     const cursor = cursorRef.current;
     if (i < 0) {
       if (cursor) cursor.style.opacity = "0";
+      setActivePitches(NO_PITCHES);
       return;
     }
     const ev = idx.events[i];
+    const pitches = new Set();
+    for (const id of ev.sounding) {
+      const info = pitchOf(id);
+      if (info) pitches.add(info.pitch);
+    }
+    setActivePitches(pitches);
     const els = noteElsRef.current;
     for (const id of ev.sounding) {
       const el = els.get(id);
@@ -177,12 +230,12 @@ export default function ScorePlayer({ jobId, hasAudio }) {
     cursor.style.height = `${sysBox.height + 16}px`;
 
     if (followRef.current) {
-      const margin = 140;
+      const margin = DOCK_MARGIN;
       if (sysBox.top < 80 || sysBox.bottom > window.innerHeight - margin) {
         window.scrollBy({ top: sysBox.top - window.innerHeight * 0.3, behavior: "smooth" });
       }
     }
-  }, []);
+  }, [pitchOf]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -260,10 +313,20 @@ export default function ScorePlayer({ jobId, hasAudio }) {
   }
 
   function onScoreClick(e) {
+    const els = noteElsRef.current;
+    for (const id of selectedIdsRef.current) els.get(id)?.classList.remove("is-selected");
     const noteEl = e.target.closest?.("g.note");
-    const q = noteEl && indexRef.current?.noteStartQ.get(noteEl.id);
-    if (q == null || !mapperRef.current) return;
-    seek(mapperRef.current.qToSeconds(q));
+    const chordEl = noteEl ? null : e.target.closest?.("g.chord");
+    const ids = noteEl ? [noteEl.id] : chordEl ? [...chordEl.querySelectorAll("g.note")].map((n) => n.id) : [];
+    const next = new Map();
+    for (const id of ids) {
+      const info = pitchOf(id);
+      if (!info) continue;
+      els.get(id)?.classList.add("is-selected");
+      next.set(info.pitch, info.name);
+    }
+    selectedIdsRef.current = ids;
+    setSelected(next.size ? next : NO_SELECTION);
   }
 
   const toggleRef = useRef(togglePlay);
@@ -290,42 +353,45 @@ export default function ScorePlayer({ jobId, hasAudio }) {
       </div>
 
       {status === "ready" && (
-        <div className="transport" role="toolbar" aria-label="Playback">
-          <button className="transport__play" onClick={togglePlay} aria-label={playing ? "Pause" : "Play"}>
-            {playing ? "❚❚" : "▶"}
-          </button>
-          <span className="transport__time">{formatTime(time)}</span>
-          <input
-            className="transport__seek"
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={0.05}
-            value={Math.min(time, duration || 0)}
-            onChange={(e) => seek(Number(e.target.value))}
-            aria-label="Seek"
-          />
-          <span className="transport__time">{formatTime(duration)}</span>
-
-          {hasAudio && (
-            <div className="segmented" role="radiogroup" aria-label="Sound">
-              <button role="radio" aria-checked={mode === "audio"} className={mode === "audio" ? "on" : ""} onClick={() => switchMode("audio")}>
-                Recording
-              </button>
-              <button role="radio" aria-checked={mode === "synth"} className={mode === "synth" ? "on" : ""} onClick={() => switchMode("synth")}>
-                {modeLoading ? "Loading…" : "Piano"}
-              </button>
-            </div>
-          )}
-
-          <select className="transport__select" value={rate} onChange={(e) => changeRate(Number(e.target.value))} aria-label="Speed">
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>{s}×</option>
-            ))}
-          </select>
-          <label className="transport__follow">
-            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
-          </label>
+        <div className="dock">
+          <PianoKeyboard active={activePitches} selected={selected} />
+          <div className="transport" role="toolbar" aria-label="Playback">
+            <button className="transport__play" onClick={togglePlay} aria-label={playing ? "Pause" : "Play"}>
+              {playing ? "❚❚" : "▶"}
+            </button>
+            <span className="transport__time">{formatTime(time)}</span>
+            <input
+              className="transport__seek"
+              type="range"
+              min={0}
+              max={duration || 0}
+              step={0.05}
+              value={Math.min(time, duration || 0)}
+              onChange={(e) => seek(Number(e.target.value))}
+              aria-label="Seek"
+            />
+            <span className="transport__time">{formatTime(duration)}</span>
+  
+            {hasAudio && (
+              <div className="segmented" role="radiogroup" aria-label="Sound">
+                <button role="radio" aria-checked={mode === "audio"} className={mode === "audio" ? "on" : ""} onClick={() => switchMode("audio")}>
+                  Recording
+                </button>
+                <button role="radio" aria-checked={mode === "synth"} className={mode === "synth" ? "on" : ""} onClick={() => switchMode("synth")}>
+                  {modeLoading ? "Loading…" : "Piano"}
+                </button>
+              </div>
+            )}
+  
+            <select className="transport__select" value={rate} onChange={(e) => changeRate(Number(e.target.value))} aria-label="Speed">
+              {SPEEDS.map((s) => (
+                <option key={s} value={s}>{s}×</option>
+              ))}
+            </select>
+            <label className="transport__follow">
+              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
+            </label>
+          </div>
         </div>
       )}
     </div>

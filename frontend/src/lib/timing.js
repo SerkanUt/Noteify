@@ -29,20 +29,16 @@ export function createTimeMapper(anchors) {
 
 export function indexTimemap(timemap) {
   const events = [];
-  const noteStartQ = new Map();
   const sounding = new Set();
   for (const entry of timemap) {
     const q = entry.qstamp;
     for (const id of entry.off ?? []) sounding.delete(id);
-    for (const id of entry.on ?? []) {
-      sounding.add(id);
-      if (!noteStartQ.has(id)) noteStartQ.set(id, q);
-    }
+    for (const id of entry.on ?? []) sounding.add(id);
     if (entry.on?.length || entry.off?.length) {
       events.push({ q, sounding: [...sounding], onsets: entry.on ?? [] });
     }
   }
-  return { events, noteStartQ };
+  return { events };
 }
 
 export function eventIndexAt(events, q) {

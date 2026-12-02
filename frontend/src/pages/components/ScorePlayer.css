@@ -1,6 +1,7 @@
 .score-player {
   --accent: #6c63ff;
   --onset: #e0457b;
+  --selected: #f59e0b;
   position: relative;
 }
 
@@ -40,6 +41,11 @@
   fill: var(--accent);
   stroke: var(--accent);
 }
+.score-player__svg g.note.is-selected,
+.score-player__svg g.note.is-selected * {
+  fill: var(--selected);
+  stroke: var(--selected);
+}
 .score-player__svg g.note.is-onset,
 .score-player__svg g.note.is-onset * {
   fill: var(--onset);
@@ -60,10 +66,56 @@
   z-index: 1;
 }
 
-.transport {
+.dock {
   position: sticky;
   bottom: 16px;
   margin-top: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.piano {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px 2px;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+}
+.piano .key {
+  stroke: #0f172a;
+  stroke-width: 0.5;
+  transition: fill 80ms linear;
+}
+.piano .key--white {
+  fill: #f8fafc;
+}
+.piano .key--black {
+  fill: #1e293b;
+}
+.piano .key.is-active {
+  fill: var(--accent);
+}
+.piano .key.is-selected {
+  fill: var(--selected);
+}
+.piano__c {
+  fill: #94a3b8;
+  font-size: 5px;
+  text-anchor: middle;
+}
+.piano__name {
+  fill: var(--selected);
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.transport {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -74,7 +126,6 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
   color: #f1f5f9;
-  z-index: 5;
 }
 .transport__play {
   width: 40px;
@@ -130,4 +181,13 @@
 .segmented button.on {
   background: var(--accent);
   color: #fff;
+}
+
+@media (max-width: 600px) {
+  .piano__name {
+    font-size: 14px;
+  }
+  .piano__c {
+    font-size: 11px;
+  }
 }
